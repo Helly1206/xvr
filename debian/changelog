@@ -1,3 +1,12 @@
+xvr (0.90) stable; urgency=low
+
+  * Added ONVIF webhook detection (preferred)
+  * Relay option for detection types to MQTT or restapi
+  * Option to reset motion events after 30 seconds if missed
+  * Better event magement to start, stop recordings
+
+ -- Helly1206 <hellyrulez@hotmail.com>  Mon, 21 Dec 2026 10:27:32 +0100
+
 xvr (0.82) stable; urgency=low
 
   * Publish online sensor when home asistant online for better synchronization.

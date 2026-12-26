@@ -4,6 +4,7 @@
 #  logging:               # critical, error, info or debug, default = info
 #  videofolder:           # folder to store videos, default = /cameras (cannot change on docker)
 #  timelineformat:        # json or csv, default = json
+#  webhookport:           # port for webhook, default = 2021
 #
 #restapi:                 # restapi settings
 #  enable:                # true enables restapi
@@ -40,8 +41,11 @@
 #    rtspstream:          # rtsp stream (added to url), default = stream1
 #    onvifdetect:         # use onvif to detect motion, default = true
 #    onvifport:           # onvif port, default = 2020
-#    onviftype: []        # detection type array, choose from: [motion, person, pet, vehicle]
-#    detectpost:          # number of seconds to extend tetection (for debouncing), default = 5
+#    onviftype: []        # detection type array, choose from: [motion, person, pet, vehicle, parcel]
+#    onvifwebhook:        # use webhook for onvif detection, default = true
+#    eventrelay:          # relay onvif events to mqtt or restapi, default = false
+#    motionreset:         # reset motion events after 30 seconds in case missed, default = false
+#    detectpost:          # number of seconds to extend detection (for debouncing), default = 5
 #    extrecord:           # use external record input, default = false
 #    extenable:           # use external enable input, default = true
 #    continuerec:         # record 24/7, default = false
@@ -57,6 +61,7 @@ general:
   logging: info
   videofolder: /cameras
   timelineformat: json
+  webhookport: 2021
 
 restapi:
   enable: true
@@ -95,6 +100,9 @@ cameras:
     onvifdetect: true
     onvifport: 2020
     onviftype: [motion, person]
+    onvifwebhook: true
+    eventrelay: false
+    motionreset: false
     detectpost: 5
     extrecord: true
     extenable: true

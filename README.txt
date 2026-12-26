@@ -1,4 +1,4 @@
-XVR - v0.8.2
+XVR - v0.9.0
 
 XVR - Simple but eXtended Network Video Recorder
 === = ====== === ======== ======= ===== ========
@@ -74,7 +74,7 @@ Per camera:
 recording: (status) boolean - high when the camera stream is being recorded
 detected: (status) boolean - high when event detected or debouncing
 enable: (command, status) boolean - enable recording (if enabled in settings)
-record: (command, status) boolean - trigger extenral recording
+record: (command, status) boolean - trigger external recording
 detection: (status) string - type of detection
 
 Installation:
@@ -125,9 +125,10 @@ Docker configuration example (docker compose):
 version: '3'
 services:
   xvr:
-    image: 'xvr:v0.8.0'
+    image: 'xvr:v0.9.0'
     container_name: xvr
     restart: unless-stopped
+    network_mode: host
     ports:
       - 8081:8081
     environment:
@@ -147,6 +148,7 @@ In /etc/xvr.yml, the configuration file is found. (/data/config/xvr.yml for dock
 #  logging:               # critical, error, info or debug, default = info
 #  videofolder:           # folder to store videos, default = /cameras (cannot change on docker)
 #  timelineformat:        # json or csv, default = json
+#  webhookport:           # port for webhook, default = 2021
 #
 #restapi:                 # restapi settings
 #  enable:                # true enables restapi
@@ -183,8 +185,11 @@ In /etc/xvr.yml, the configuration file is found. (/data/config/xvr.yml for dock
 #    rtspstream:          # rtsp stream (added to url), default = stream1
 #    onvifdetect:         # use onvif to detect motion, default = true
 #    onvifport:           # onvif port, default = 2020
-#    onviftype: []        # detection type array, choose from: [motion, person, pet, vehicle]
-#    detectpost:          # number of seconds to extend tetection (for debouncing), default = 5
+#    onviftype: []        # detection type array, choose from: [motion, person, pet, vehicle, parcel]
+#    onvifwebhook:        # use webhook for onvif detection, default = true
+#    eventrelay:          # relay onvif events to mqtt or restapi, default = false
+#    motionreset:         # reset motion events after 30 seconds in case missed, default = false
+#    detectpost:          # number of seconds to extend detection (for debouncing), default = 5
 #    extrecord:           # use external record input, default = false
 #    extenable:           # use external enable input, default = true
 #    continuerec:         # record 24/7, default = false

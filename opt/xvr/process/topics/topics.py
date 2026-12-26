@@ -8,6 +8,7 @@
 
 ####################### IMPORTS #########################
 from common.common import common
+from copy import deepcopy
 
 #########################################################
 
@@ -32,9 +33,11 @@ DEFAULT_STATUS = "_st"
 class topics(object):
     def __init__(self, type, rev, settings = {}):
         self.data = None
+        self.topics = None
         dataImport = common.Import("process.topics." + type + "_" + str(rev))
         if dataImport:
             self.data = dataImport.topicData()
+            self.topics = deepcopy(self.data.topics)
         self.settings = settings
 
     def __del__(self):
@@ -53,28 +56,22 @@ class topics(object):
                         suffix = "_" + self.settings["st_suffix"]
                 else:
                     suffix = DEFAULT_STATUS
+            alias = key + suffix
             if key in self.data.sub:
                 if key in list(self.settings.keys()):
                     if self.settings[key]:
                         alias = self.settings[key] + suffix
-                    else:
-                        alias = key + suffix
-                else:
-                    alias = key + suffix
         else:
             suffix = ""
             if suf:
                 if "cmd_suffix" in self.settings:
                     if self.settings["cmd_suffix"]:
                         suffix = "_" + self.settings["cmd_suffix"]
+            alias = key + suffix
             if key in self.data.pub:
                 if key in list(self.settings.keys()):
                     if self.settings[key]:
-                        alias = self.settings[key] + suffix
-                    else:
-                        alias = key + suffix
-                else:
-                    alias = key + suffix
+                        alias = self.settings[key] + suffix               
         return alias
 
     def getTopic(self, key):
@@ -90,13 +87,17 @@ class topics(object):
             if key == alias:
                 topic = stopic
                 break
-        if topic not in self.data.pub:
-            topic = ""
+        #if topic not in self.data.pub:
+        #    topic = ""
         return topic
-    
+
+    def addTopic(self, cmd_t = "", stat_t = "", type = "", dev_cla = ""):
+        topic = {"cmd_t": cmd_t, "stat_t": stat_t, "type": type, "dev_cla": dev_cla}
+        self.topics.append(topic)
+
     def getTopics(self):
         topics = []
-        for topic in self.data.topics:
+        for topic in self.topics:
             top = {}
             top["name"] = ""
             if topic["cmd_t"]:

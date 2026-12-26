@@ -6,6 +6,8 @@
 #########################################################
 
 ####################### IMPORTS #########################
+import subprocess
+from importlib import import_module
 
 #########################################################
 
@@ -29,10 +31,10 @@ class common:
         return value   
     
     @classmethod
-    def Import(cls, module, root = False, level = 0):
+    def Import(cls, module):
         result = None
         try:
-            result = __import__(module, fromlist=[] if root else [""], level=level)
+            result = import_module(module)
         except ImportError:
             pass
         return result
@@ -88,6 +90,11 @@ class common:
         for ch in text:
             hash = ( hash*281  ^ ord(ch)*997) & 0xFFFFFFFF
         return hex(hash)[2:].upper().zfill(8)
+
+    @classmethod
+    def getIP(cls):
+        cmd = ["hostname", "-I"]
+        return subprocess.check_output(cmd).decode("utf-8").strip().split()[0]
 ######################### MAIN ##########################
 if __name__ == "__main__":
     pass

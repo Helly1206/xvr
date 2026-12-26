@@ -29,7 +29,7 @@ from process.topics.topics import topics
 ####################### GLOBALS #########################
 
 APP_NAME = "xvr"
-VERSION = "0.8.2"
+VERSION = "0.9.0"
 YML_FILENAME = "xvr.yml" #"/etc/xvr.yml"
 LOG_FILENAME = "xvr.log"
 DOCKER_BASE = "/data"
@@ -94,6 +94,7 @@ class xvr(object):
         for camname, data in common.getsetting(self.settings, "cameras", {}).items():
             self.cameras[camname] = manager(APP_NAME, camname, data, common.getsetting(self.settings, "general", {}), self.getcb)
             self.cameras[camname].start()
+        manager.Setup()
         devices = list(self.cameras.keys())
         devices.append("general")
         self.restapi=restapi(self, APP_NAME, common.getsetting(self.settings, "restapi"), devices)
@@ -112,6 +113,7 @@ class xvr(object):
             if self.cameras[camname]:
                 self.cameras[camname].terminate()
                 self.cameras[camname].join(5)
+        manager.Cleanup()
         
         if self.mqtt != None:
             self.mqtt.terminate()

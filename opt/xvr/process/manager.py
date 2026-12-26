@@ -22,8 +22,9 @@ from process.timeline import timeline
 #########################################################
 
 ####################### GLOBALS #########################
-RETRY_WAIT  = 600 # 600 x 100 ms = 60 s
-CLEANUPTIME = datetime(1900,1,1,3,0,0,0).time() # 3:00, 0:00 doesn't work, 0:01 does
+RETRY_WAIT          = 600 # 600 x 100 ms = 60 s
+CLEANUPTIME         = datetime(1900,1,1,3,0,0,0).time() # 3:00, 0:00 doesn't work, 0:01 does
+MOTIONRESETTIME     = 30 # s
 
 #########################################################
 
@@ -43,6 +44,7 @@ class manager(Thread):
         self.cbget = cbget
         self.detecting = False
         self.detectionStop = 0
+        self.motionReset = 0
         self.setPath()
         self.mutex = Lock()
         self.term = Event()
@@ -53,7 +55,7 @@ class manager(Thread):
         self.record = False
         self.cleaned = False
         self.stream = recorder(basename, camname, self.settings, self.path, self.setRecording)
-        self.detector = detector(basename, camname, self.settings, self.manageDetection)
+        self.detector = detector(basename, camname, self.settings, common.getsetting(self.general, "webhookport", 2021), self.manageDetection)
         self.wiper = wiper(basename, camname, self.settings, self.path)
         self.timeline = timeline(basename, camname, self.settings, self.general, self.path)
         Thread.__init__(self)
@@ -78,6 +80,14 @@ class manager(Thread):
             return repr(self.topics)
         else:
             return "Unknown"
+        
+    @classmethod
+    def Setup(cls):
+        detector.SetupListeners()
+
+    @classmethod
+    def Cleanup(cls):
+        detector.CleanupListeners()
 
     def terminate(self):
         self.logger.info("terminating")
@@ -116,6 +126,7 @@ class manager(Thread):
                             retry = RETRY_WAIT
                             self.logger.error(f"Error starting recording, retry in {retry/10} s")
                 self.checkCleanup()
+                self.checkMotionReset()
             sleep(0.1)
         self.stream.stop()
 
@@ -126,6 +137,9 @@ class manager(Thread):
             self.setValue("enable", self.enable, interface)
             self.setValue("record", self.record, interface)
             self.setValue("detection", "none", interface)
+            if common.getsetting(self.settings, "eventrelay", False):
+                for type in common.getsetting(self.settings, "onviftype", []):
+                    self.setValue(type, False, interface)
 
     def getTopics(self):
         if self.topics:
@@ -135,6 +149,9 @@ class manager(Thread):
     def loadTopics(self):
         aliasSettings = common.getsetting(self.settings, "alias")
         self.topics = topics("xvr", "1", aliasSettings)
+        if common.getsetting(self.settings, "eventrelay", False):
+            for type in common.getsetting(self.settings, "onviftype", []):
+                self.topics.addTopic(cmd_t = "", stat_t = type, type = "binary_sensor", dev_cla = "motion")
 
     def publish(self, key, value):
         result = False
@@ -182,28 +199,26 @@ class manager(Thread):
                 if recordpost > 0:
                     self.stream.delayedStop(recordpost)
                 else:
-                    self.stream.stop
+                    self.stream.stop()
         return True
 
     # check code for detection parcel, doorbell - doesn't seem to work yet, keep with motion for now
     def manageDetection(self, topicType, detect):
         with self.mutex:
-            if self.enable: # detection enabled
-                if detect: # detection started
-                    self.detectionStop = 0
-                    self.manageRecording(True)
-                    if self.detecting: # still detecting
-                        self.setDetectionType(topicType)
-                    else: # new detection
-                        self.detecting = True
-                        self.timeline.start(topicType, self.stream.getData())
-                        self.setDetected(True)
-                        self.setValue("detection", topicType)
-                else: #detection finished
-                    if self.detecting:
-                        self.detectionStop = datetime.now().timestamp() + common.getsetting(self.settings, "detectpost", 5)
+            self.setMotionReset(topicType, detect)
+            self.setDetectionType(topicType, detect and self.detecting)
+            if self.triggerDetection(topicType, detect):
+                self.detectionStop = 0
+                self.manageRecording(True)
+                if not self.detecting: # new detection
+                    self.detecting = True
+                    self.timeline.start(topicType, self.stream.getData())
+                    self.setDetected(True)
+                    self.setValue("detection", topicType)
             elif self.detecting: # not enabled anymore but ongoing detection
-                self.detectionStop = datetime.now().timestamp() + common.getsetting(self.settings, "detectpost", 5)                
+                self.detectionStop = datetime.now().timestamp() + common.getsetting(self.settings, "detectpost", 5)
+            if common.getsetting(self.settings, "eventrelay", False):
+                self.setValue(topicType, detect)
         return True
 
     def manageDetectionStop(self):
@@ -216,8 +231,32 @@ class manager(Thread):
                 self.setDetected(False)
                 self.manageRecording(False)
                 
-    def setDetectionType(self, topicType): # more dependencies can be set here later
-        if topicType != "motion":
+    def triggerDetection(self, topicType, detect):
+        trigger = False
+        if self.enable:    
+            if topicType == "record":
+                trigger = detect
+            elif topicType == "motion":
+                trigger = detect
+
+        return trigger
+
+    def setMotionReset(self, topicType, detect):
+        if common.getsetting(self.settings, "motionreset", False):
+            if topicType == "motion":
+                if detect:
+                    self.motionReset = datetime.now().timestamp() + MOTIONRESETTIME
+                else:
+                    self.motionReset = 0
+
+    def checkMotionReset(self):
+        if self.motionReset > 0 and datetime.now().timestamp() > self.motionReset:
+            self.motionReset = 0
+            self.detector.resetValue("motion")
+            self.manageDetection("motion", False)
+
+    def setDetectionType(self, topicType, update): # more dependencies can be set here later
+        if update and topicType != "motion":
             self.setValue("detection", topicType)
             self.timeline.updateType(topicType)
 

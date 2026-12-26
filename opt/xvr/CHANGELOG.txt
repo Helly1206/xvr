@@ -1,4 +1,10 @@
-[B]0.8.1[/B]
+[B]0.9.0[/B]
+- Added ONVIF webhook detection (preferred)
+- Relay option for detection types to MQTT or restapi
+- Option to reset motion events after 30 seconds if missed
+- Better event magement to start, stop recordings
+
+[B]0.8.2[/B]
 - Publish online sensor when home asistant online for better synchronization.
 - Changed online sensor to event as mqtt instead of binary sensor.
 - fixed 1 day mismatch own wiping videos and json/ csv file.
